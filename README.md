@@ -33,8 +33,8 @@ So **one screen can show at most 8 *different* Georgian letters** (repeats are f
 
 ## Install
 
-* **Arduino IDE:** *Sketch → Include Library → Add .ZIP Library…* and pick the ZIP from *Code → Download ZIP* on this page.
-* **arduino-cli:** `arduino-cli lib install --git-url https://github.com/nickfmbg/GeorgianLCD.git` (needs `library.enable_unsafe_install: true`)
+* **Arduino IDE:** *Tools → Manage Libraries…*, search **GeorgianLCD**, click *Install*.
+* **arduino-cli:** `arduino-cli lib install GeorgianLCD`
 * **PlatformIO:** `lib_deps = https://github.com/nickfmbg/GeorgianLCD.git`
 
 The examples also need **LiquidCrystal I2C** (by Frank de Brabander) from the Library Manager.
