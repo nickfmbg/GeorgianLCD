@@ -1,8 +1,12 @@
-# GeorgianLCD: ქართული ტექსტი Arduino LCD-ზე
+# GeorgianLCD: ქართული ტექსტი Arduino ეკრანებზე
 
-**Georgian (Mkhedruli) text on HD44780 character LCDs (16x2, 20x4, ...) for Arduino, ESP32 and ESP8266.**
+**Georgian (Mkhedruli) text for Arduino, ESP32 and ESP8266 displays:**
+* **character LCDs** (16x2, 20x4, HD44780) with `GeorgianLCD`
+* **OLED and TFT** graphic displays (SSD1306, SH1106, ST7735, ILI9341, TFT_eSPI...) with `GeorgianGFX`
 
 ![16x2 LCD showing გამარჯობა!](docs/hello.png)
+
+![128x64 OLED showing Georgian text](docs/oled.png)
 
 ```cpp
 ka.print(0, 0, "გამარჯობა!");
@@ -18,7 +22,7 @@ ka.update();
 
 ---
 
-## The one rule: 8 letters per screen
+## Character LCDs: the one rule, 8 letters per screen
 
 An HD44780 LCD has no Georgian in its ROM. It has only **8 programmable characters**. GeorgianLCD keeps a screen buffer, and on every `update()` it loads **exactly the Georgian letters currently on the screen** into those 8 slots.
 
@@ -108,6 +112,56 @@ The buffer is sized for 20x4 by default (240 bytes). On an Uno with a 16x2 you c
 #include <GeorgianLCD.h>
 ```
 
+## OLED and TFT displays: `GeorgianGFX`
+
+Graphic displays have no 8-letter limit: **any amount of Georgian text, with word wrap.** `GeorgianGFX` works with every display library built on **Adafruit GFX** (SSD1306, SH1106, SSD1351, ST7735, ST7789, ILI9341...) and with **TFT_eSPI**.
+
+```cpp
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include <GeorgianGFX.h>
+
+Adafruit_SSD1306 oled(128, 64, &Wire, -1);
+GeorgianGFX<Adafruit_SSD1306> ka(oled);
+
+void setup() {
+  oled.begin(SSD1306_SWITCHCAPVCC, 0x3C);
+  oled.clearDisplay();
+  ka.setTextColor(SSD1306_WHITE);
+
+  ka.setTextSize(2);
+  ka.center(4, "გამარჯობა!");
+  ka.setTextSize(1);
+  ka.setCursor(0, 30);
+  ka.print("ქართული ტექსტი ავტომატურად გადადის ახალ ხაზზე.");  // word wrap
+  oled.display();
+}
+void loop() {}
+```
+
+Georgian letters use the library's 5×8 font, and ASCII uses the display's built-in font. Both sit in the same 6×8 cell, so they mix on one line and scale together with `setTextSize()`. At size 1 a 128-pixel-wide OLED fits 21 characters per line. Keep the display on its built-in font (don't call `setFont(&...)`).
+
+| Function | What it does |
+|---|---|
+| `GeorgianGFX<Display> ka(display)` | wrap your display object (`Adafruit_SSD1306`, `Adafruit_ST7735`, `TFT_eSPI`, ...) |
+| `ka.setTextSize(2)` | 1 = 6×8 px per character, 2 = 12×16, ... |
+| `ka.setTextColor(fg)` | transparent background (OLED: `SSD1306_WHITE`) |
+| `ka.setTextColor(fg, bg)` | also paints the background: overwrite live values without clearing |
+| `ka.setCursor(x, y)` / `ka.print("...")` / `ka.println("...")` | print at the cursor, with `
+` and word wrap |
+| `ka.printAt(x, y, "...")` | print at a position |
+| `ka.center(y, "...")` | horizontally centered |
+| `ka.printf("%d°C", t)` | printf-style (no `%f` on AVR boards) |
+| `ka.setTextWrap(false)` | turn word wrap off |
+| `ka.setLineSpacing(px)` | extra space between lines (default 1, scaled with size) |
+| `ka.textWidth("...")` / `ka.lineHeight()` | measure text in pixels |
+| `ka.drawLetter(x, y, n)` | draw one Georgian letter (0 = ა ... 32 = ჰ) |
+
+Nothing appears until you call your display's own `display()` (SSD1306, SH1106). TFTs draw immediately. On colour TFTs, pass real colours, for example `ka.setTextColor(ST77XX_WHITE, ST77XX_BLACK)`.
+
+Examples: [OLED_HelloWorld](examples/OLED_HelloWorld), [OLED_LongText](examples/OLED_LongText) (word wrap), [OLED_LiveValues](examples/OLED_LiveValues).
+
 ## The font
 
 ![All 33 letters with their Latin keys](docs/font.png)
@@ -131,6 +185,8 @@ All 33 Mkhedruli letters (ა–ჰ), hand-tuned for the 5×8 pixel cell. Run [e
 ## ქართულად
 
 **GeorgianLCD** ჩვეულებრივ 16x2 / 20x4 LCD ეკრანზე ქართულ ასოებს აჩენს. Arduino-ს, ESP32-ს და ESP8266-ს ყველა ჩვეულებრივ LCD ბიბლიოთეკასთან ერთად მუშაობს.
+
+**OLED და TFT ეკრანებისთვის** (SSD1306, ST7735 და სხვა) არის `GeorgianGFX`. მათზე 8-ასოიანი შეზღუდვა არ მოქმედებს: შეგიძლია რამდენიც გინდა იმდენი ქართული ტექსტი დაწერო, გრძელი წინადადება კი თავისით გადადის ახალ ხაზზე. იხილე `examples/OLED_*` მაგალითები.
 
 * ტექსტი პირდაპირ ქართულად იწერება: `ka.print(0, 0, "გამარჯობა!");`, მერე `ka.update();`
 * **მთავარი წესი:** ეკრანს მხოლოდ 8 საკუთარი სიმბოლო აქვს, ამიტომ ერთ ეკრანზე მაქსიმუმ **8 სხვადასხვა ქართული ასო** ეტევა. ერთი და იგივე ასოს გამეორება არაფერს ხარჯავს. ზედმეტი ასო ლათინური კლავიშით გამოჩნდება (ყ → y, შ → S), ასე რომ ტექსტი არ ფუჭდება.

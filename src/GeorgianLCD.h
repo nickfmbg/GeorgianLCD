@@ -22,7 +22,7 @@
 #pragma once
 #include <Arduino.h>
 #include <stdarg.h>
-#include "GeorgianFont.h"
+#include "GeorgianText.h"
 
 #ifndef GEORGIAN_LCD_MAX_CELLS
 #define GEORGIAN_LCD_MAX_CELLS 80   // 20x4. Define smaller before #include to save RAM.
@@ -34,38 +34,16 @@ namespace georgian {
 const uint16_t LETTER = 0x100;   // 0x100 + n  = Georgian letter n (ა = 0 .. ჰ = 32)
 const uint16_t GLYPH  = 0x200;   // 0x200 + id = your own glyph from addGlyph()
 
-// Decodes one UTF-8 character and advances s. Returns a cell code:
+// Decodes one UTF-8 character and advances s. Returns an LCD cell code:
 // ASCII stays ASCII, Georgian becomes LETTER + n, anything else '?'.
 inline uint16_t nextCode(const char *&s) {
-  uint8_t c = (uint8_t)*s++;
-  if (c < 0x80) return c;
-  uint32_t cp; int extra;
-  if ((c & 0xE0) == 0xC0)      { cp = c & 0x1F; extra = 1; }
-  else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; extra = 2; }
-  else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; extra = 3; }
-  else return '?';
-  while (extra-- && (*s & 0xC0) == 0x80) cp = (cp << 6) | ((uint8_t)*s++ & 0x3F);
-  if (cp >= GEO_FIRST_CP && cp < GEO_FIRST_CP + GEO_COUNT) return LETTER + (cp - GEO_FIRST_CP);
-  if (cp >= GEO_MTAVRULI_CP && cp < GEO_MTAVRULI_CP + GEO_COUNT) return LETTER + (cp - GEO_MTAVRULI_CP);
+  uint32_t cp = nextCodepoint(s);
+  if (cp < 0x80) return (uint16_t)cp;
+  int8_t n = letterOf(cp);
+  if (n >= 0) return LETTER + n;
   if (cp == 0x2026) return '.';                                  // …
   if (cp == 0x00B0) return 0xDF;                                 // ° (in the LCD ROM)
   return '?';
-}
-
-// Number of screen cells a UTF-8 string takes
-inline uint8_t length(const char *s) {
-  uint8_t n = 0;
-  while (*s) { nextCode(s); n++; }
-  return n;
-}
-
-// Latin key for Georgian letter n (ა -> 'a', შ -> 'S' ...)
-inline char latin(uint8_t n) { return n < GEO_COUNT ? (char)pgm_read_byte(&GEO_LATIN[n]) : '?'; }
-
-// 8-row bitmap of Georgian letter n
-inline void bitmap(uint8_t n, uint8_t out[8]) {
-  if (n < GEO_COUNT) memcpy_P(out, GEO_FONT[n], 8);
-  else memset(out, 0, 8);
 }
 
 }  // namespace georgian
