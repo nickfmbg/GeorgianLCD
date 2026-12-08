@@ -15,6 +15,11 @@ input{font:inherit;font-size:18px;padding:6px 10px;width:420px;max-width:100%;ba
 button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#3b82f6;color:#fff;cursor:pointer;margin-right:6px}
 textarea{width:100%;height:200px;background:#0b0f14;color:#9be15d;font:12px monospace;border:1px solid #263241;border-radius:8px;margin-top:8px}
 .sec{background:#151c24;border:1px solid #263241;border-radius:12px;padding:14px;margin-bottom:16px}
+#ot{height:70px;color:#e6edf3;font:16px system-ui,"Noto Sans Georgian",sans-serif;margin:6px 0}
+#oled{image-rendering:pixelated;background:#000;border:6px solid #111;border-radius:6px;display:block;margin-top:8px;max-width:100%}
+.row{display:flex;gap:14px;align-items:center;flex-wrap:wrap;color:#8b9bab}
+.row input[type=checkbox]{width:auto;margin:0 4px 0 0;vertical-align:middle}
+select{font:inherit;background:#18202a;color:#e6edf3;border:1px solid #263241;border-radius:6px;padding:4px 8px}
 </style></head><body>
 <h1>GeorgianLCD · 5×8 glyph editor</h1>
 <p style="margin-top:0"><a style="color:#3b82f6" href="https://github.com/nickfmbg/GeorgianLCD">GeorgianLCD on GitHub</a>: Georgian text on Arduino 16x2 / 20x4 LCDs</p>
@@ -24,6 +29,18 @@ textarea{width:100%;height:200px;background:#0b0f14;color:#9be15d;font:12px mono
  <b>LCD preview</b> (max 8 different Georgian letters per screen; yellow = letters that didn't fit and fall back to Latin keys)<br>
  <input id="l1" value="გამარჯობა!"> <input id="l2" value="Arduino LCD">
  <div><div id="lcd" class="lcd"></div></div>
+</div>
+
+<div class="sec">
+ <b>OLED preview</b> (128×64, how <code>GeorgianGFX</code> draws it: word wrap, no letter limit; uses your edited letters)<br>
+ <textarea id="ot">გამარჯობა! ქართული ტექსტი OLED ეკრანზე, ავტომატური გადატანით.</textarea>
+ <div class="row">
+  <label>Size <select id="os"><option selected>1</option><option>2</option><option>3</option></select></label>
+  <label>Screen <select id="oh"><option value="64" selected>128×64</option><option value="32">128×32</option></select></label>
+  <label><input type="checkbox" id="ow" checked> word wrap</label>
+  <span id="oinfo"></span>
+ </div>
+ <canvas id="oled" width="128" height="64"></canvas>
 </div>
 
 <div class="sec"><button onclick="copyC()">Copy C code</button><button onclick="reset()">Reset to original</button>
@@ -50,7 +67,7 @@ function build(){
  });
  save();
 }
-function save(){ localStorage.georgianLcdFont=JSON.stringify(F); preview(); out(); }
+function save(){ localStorage.georgianLcdFont=JSON.stringify(F); preview(); out(); oled(); }
 function hex(v){return '0x'+v.toString(16).toUpperCase().padStart(2,'0');}
 function out(){
  let s='static const uint8_t GEO_FONT[GEO_COUNT][8] PROGMEM = {\n';
@@ -87,5 +104,44 @@ const ROM=("00000000000000 04040404000004 0A0A0A00000000 0A0A1F0A1F0A0A 040F140E
 function asciiBm(ch){ const n=ch.charCodeAt(0)-0x20, h=ROM[n]||ROM[0], r=[];
  for(let y=0;y<7;y++) r.push(parseInt(h.substr(y*2,2),16)); r.push(0); return r;}
 document.getElementById('l1').oninput=preview; document.getElementById('l2').oninput=preview;
+// ---------------- OLED preview: same layout rules as GeorgianGFX ----------------
+// ASCII font: the "classic" 5x7 font of Adafruit GFX (glcdfont.c, BSD license,
+// Copyright (c) 2012 Adafruit Industries), columns of 8 pixels, bit 0 = top.
+const GFX5x7="000000000000005F00000007000700147F147F14242A7F2A12231308646236495620500008070300001C2241000041221C002A1C7F1C2A08083E080800807030000808080808000060600020100804023E5149453E00427F400072494949462141494D331814127F1027454545393C4A49493141211109073649494936464949291E0000140000004034000000081422411414141414004122140802015909063E415D594E7C1211127C7F494949363E414141227F4141413E7F494949417F090909013E414151737F0808087F00417F41002040413F017F081422417F404040407F021C027F7F0408107F3E4141413E7F090909063E4151215E7F09192946264949493203017F01033F4040403F1F2040201F3F4038403F631408146303047804036159494D43007F4141410204081020004141417F04020102044040404040000307080020545478407F284444383844444428384444287F385454541800087E090218A4A49C787F0804047800447D40002040403D007F1028440000417F40007C047804787C080404783844444438FC1824241818242418FC7C08040408485454542404043F44243C4040207C1C2040201C3C4030403C44281028444C9090907C4464544C440008364100000077000000413608000201020402";
+function gfxBm(ch){ let n=ch.charCodeAt(0)-0x20; if(n<0||n>94) n='?'.charCodeAt(0)-0x20;
+ const r=[0,0,0,0,0,0,0,0];
+ for(let x=0;x<5;x++){ const col=parseInt(GFX5x7.substr((n*5+x)*2,2),16);
+  for(let y=0;y<8;y++) if(col>>y&1) r[y]|=0x10>>x; }
+ return r; }
+const DEG=[0x0C,0x12,0x12,0x0C,0,0,0,0];
+function oledBm(ch){ const c=ch.codePointAt(0);
+ let n=c-FIRST; if(n>=0&&n<33) return F[n];
+ n=c-0x1C90; if(n>=0&&n<33) return F[n];                 // Mtavruli
+ if(c===0xB0) return DEG; if(c===0x2026) return gfxBm('.');
+ return gfxBm(c>=0x20&&c<0x7F?ch:'?'); }
+function oled(){
+ const H=+document.getElementById('oh').value, s=+document.getElementById('os').value, wrap=document.getElementById('ow').checked;
+ const cv=document.getElementById('oled'), W=128; cv.height=H;
+ const zoom=Math.max(2,Math.min(5,Math.floor((cv.parentElement.clientWidth-40)/W))); cv.style.width=W*zoom+'px'; cv.style.height=H*zoom+'px';
+ const g=cv.getContext('2d'); g.fillStyle='#000'; g.fillRect(0,0,W,H); g.fillStyle='#8fd3ff';
+ const cw=6*s, lh=9*s; let x=0,y=0,wrapped=false,cut=0;
+ const nl=()=>{x=0;y+=lh;wrapped=false;};
+ const draw=ch=>{ const bm=oledBm(ch);
+  for(let r=0;r<8;r++)for(let c=0;c<5;c++) if(bm[r]>>(4-c)&1) g.fillRect(x+c*s,y+r*s,s,s);
+  if(y+8*s>H||x+cw>W) cut++; x+=cw; };
+ const t=[...document.getElementById('ot').value];
+ for(let i=0;i<t.length;){
+  const ch=t[i];
+  if(ch==='\n'){nl();i++;continue;}
+  if(ch===' '){ if(!(wrap&&x===0&&wrapped)) draw(' '); i++; continue; }
+  let j=i; while(j<t.length&&t[j]!==' '&&t[j]!=='\n') j++;
+  if(wrap&&x>0&&x+(j-i)*cw>W){nl();wrapped=true;}
+  for(;i<j;i++){ if(wrap&&x+cw>W&&x>0){nl();wrapped=true;} draw(t[i]); }
+ }
+ const lines=Math.floor(H/lh), per=Math.floor(W/cw);
+ document.getElementById('oinfo').textContent=per+' characters × '+lines+' lines'+(cut?' · ⚠ text runs off the screen':'');
+}
+['ot','os','oh','ow'].forEach(id=>document.getElementById(id).addEventListener('input',oled));
+window.addEventListener('resize',oled);
 build();
 </script></body></html>
