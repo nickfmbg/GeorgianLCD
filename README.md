@@ -29,7 +29,7 @@ So **one screen can show at most 8 *different* Georgian letters** (repeats are f
 | `გამარჯობა!` (გ ა მ რ ჯ ო ბ = 7) | `საქართველო გამარჯობა` (13 different) |
 | `მიწისძვრა!` (მ ი წ ს ძ ვ რ ა = 8) | |
 
-**Tip:** choose short words, and put numbers and units in ASCII (`23°C`, `5 min`). `update()` returns `false` and `missing()` tells you how many letters didn't fit. The [glyph editor](extras/glyph-editor.html) has a live LCD preview that applies the same rule.
+**Tip:** choose short words, and put numbers and units in ASCII (`23°C`, `5 min`). `update()` returns `false` and `missing()` tells you how many letters didn't fit. The [online glyph editor](https://nickfmbg.github.io/GeorgianLCD/) has a live LCD preview that applies the same rule.
 
 ## Install
 
@@ -114,7 +114,7 @@ The buffer is sized for 20x4 by default (240 bytes). On an Uno with a 16x2 you c
 
 All 33 Mkhedruli letters (ა–ჰ), hand-tuned for the 5×8 pixel cell. Run [examples/FontTest](examples/FontTest) to see them on your LCD.
 
-**Improve a letter:** open [`extras/glyph-editor.html`](extras/glyph-editor.html) in a browser, click pixels, type text to preview the LCD, press **Copy C code**, and paste it over `GEO_FONT` in [`src/GeorgianFont.h`](src/GeorgianFont.h). Pull requests with better letters are welcome!
+**Improve a letter:** open the **[online glyph editor](https://nickfmbg.github.io/GeorgianLCD/)** (or [`extras/glyph-editor.html`](extras/glyph-editor.html) offline), click pixels, type text to preview the LCD, press **Copy C code**, and paste it over `GEO_FONT` in [`src/GeorgianFont.h`](src/GeorgianFont.h). Pull requests with better letters are welcome!
 
 ## Troubleshooting
 
@@ -135,7 +135,7 @@ All 33 Mkhedruli letters (ა–ჰ), hand-tuned for the 5×8 pixel cell. Run [e
 * ტექსტი პირდაპირ ქართულად იწერება: `ka.print(0, 0, "გამარჯობა!");`, მერე `ka.update();`
 * **მთავარი წესი:** ეკრანს მხოლოდ 8 საკუთარი სიმბოლო აქვს, ამიტომ ერთ ეკრანზე მაქსიმუმ **8 სხვადასხვა ქართული ასო** ეტევა. ერთი და იგივე ასოს გამეორება არაფერს ხარჯავს. ზედმეტი ასო ლათინური კლავიშით გამოჩნდება (ყ → y, შ → S), ასე რომ ტექსტი არ ფუჭდება.
 * მოკლე სიტყვები აირჩიე, ხოლო რიცხვები და ერთეულები ლათინურად დაწერე (`23°C`).
-* ასო თუ არ მოგწონს, გახსენი `extras/glyph-editor.html` და პიქსელებზე დაჭერით გადახატე.
+* ასო თუ არ მოგწონს, გახსენი [ონლაინ რედაქტორი](https://nickfmbg.github.io/GeorgianLCD/) და პიქსელებზე დაჭერით გადახატე.
 
 ## License
 

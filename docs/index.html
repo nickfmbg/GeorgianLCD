@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ka"><head><meta charset="utf-8"><title>GeorgianLCD - 5x8 glyph editor</title>
+<style>
+body{background:#10151b;color:#e6edf3;font:14px system-ui,"Noto Sans Georgian",sans-serif;margin:0;padding:20px}
+h1{font-size:20px;margin:0 0 4px}p{color:#8b9bab;margin:4px 0 14px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.g{background:#18202a;border:1px solid #263241;border-radius:10px;padding:8px;text-align:center}
+.g .ref{font-size:34px;line-height:1.1}.g .k{color:#8b9bab;font-size:12px}
+.px{display:grid;grid-template-columns:repeat(5,14px);gap:2px;justify-content:center;margin:6px 0}
+.px i{width:14px;height:14px;background:#22303e;border-radius:2px;cursor:pointer}.px i.on{background:#9be15d}
+.lcd{display:inline-grid;grid-template-columns:repeat(16,auto);gap:3px;background:#2b4a8f;padding:10px;border-radius:6px;margin:10px 0}
+.cell{display:grid;grid-template-columns:repeat(5,4px);grid-auto-rows:4px;gap:1px;background:#2b4a8f}
+.cell i{background:#355aa8}.cell i.on{background:#e8f0ff}.cell.fb i.on{background:#ffd27a}
+input{font:inherit;font-size:18px;padding:6px 10px;width:420px;max-width:100%;background:#18202a;color:#e6edf3;border:1px solid #263241;border-radius:8px}
+button{font:inherit;padding:8px 14px;border-radius:8px;border:0;background:#3b82f6;color:#fff;cursor:pointer;margin-right:6px}
+textarea{width:100%;height:200px;background:#0b0f14;color:#9be15d;font:12px monospace;border:1px solid #263241;border-radius:8px;margin-top:8px}
+.sec{background:#151c24;border:1px solid #263241;border-radius:12px;padding:14px;margin-bottom:16px}
+</style></head><body>
+<h1>GeorgianLCD · 5×8 glyph editor</h1>
+<p style="margin-top:0"><a style="color:#3b82f6" href="https://github.com/nickfmbg/GeorgianLCD">GeorgianLCD on GitHub</a>: Georgian text on Arduino 16x2 / 20x4 LCDs</p>
+<p>Click pixels to fix any letter. Then press <b>Copy C code</b> and paste it over <code>GEO_FONT</code> in <code>src/GeorgianFont.h</code>. Your edits stay in this browser until you press Reset.</p>
+
+<div class="sec">
+ <b>LCD preview</b> (max 8 different Georgian letters per screen; yellow = letters that didn't fit and fall back to Latin keys)<br>
+ <input id="l1" value="მიწისძვრა!"> <input id="l2" value="MMI 6.2   160mg">
+ <div><div id="lcd" class="lcd"></div></div>
+</div>
+
+<div class="sec"><button onclick="copyC()">Copy C code</button><button onclick="reset()">Reset to original</button>
+<textarea id="out" readonly></textarea></div>
+
+<div id="grid"></div>
+
+<script>
+const FIRST=0x10D0, LAT="abgdevzTiklmnopJrstufqRySCcZwWxjh";
+const ORIG=[[0x00,0x00,0x0C,0x03,0x11,0x0E,0x00,0x00],[0x18,0x14,0x0E,0x11,0x11,0x0E,0x00,0x00],[0x00,0x00,0x18,0x14,0x0E,0x11,0x11,0x0E],[0x00,0x00,0x0A,0x15,0x15,0x16,0x08,0x07],[0x00,0x00,0x0E,0x11,0x09,0x01,0x11,0x0E],[0x00,0x00,0x0E,0x11,0x06,0x01,0x11,0x0E],[0x1C,0x14,0x1F,0x05,0x05,0x02,0x00,0x00],[0x00,0x00,0x0A,0x15,0x15,0x09,0x00,0x00],[0x00,0x00,0x0E,0x11,0x11,0x0A,0x00,0x00],[0x00,0x00,0x02,0x01,0x06,0x01,0x11,0x0E],[0x00,0x00,0x0F,0x15,0x15,0x10,0x08,0x06],[0x0E,0x11,0x0F,0x11,0x11,0x0E,0x00,0x00],[0x1E,0x10,0x1E,0x11,0x11,0x0E,0x00,0x00],[0x00,0x00,0x0A,0x15,0x11,0x0E,0x00,0x00],[0x08,0x06,0x02,0x06,0x11,0x0E,0x00,0x00],[0x00,0x00,0x07,0x15,0x1D,0x01,0x11,0x0E],[0x06,0x08,0x1A,0x15,0x11,0x0A,0x00,0x00],[0x10,0x10,0x14,0x12,0x11,0x0E,0x00,0x00],[0x06,0x06,0x17,0x11,0x11,0x11,0x11,0x0E],[0x00,0x00,0x16,0x1D,0x01,0x01,0x11,0x0E],[0x00,0x00,0x0A,0x15,0x15,0x09,0x01,0x0E],[0x01,0x01,0x0F,0x11,0x09,0x01,0x11,0x0E],[0x00,0x00,0x0A,0x15,0x11,0x12,0x08,0x07],[0x00,0x00,0x11,0x11,0x0F,0x01,0x11,0x0E],[0x0A,0x15,0x0F,0x11,0x11,0x0E,0x00,0x00],[0x1C,0x14,0x1C,0x16,0x11,0x11,0x00,0x00],[0x00,0x00,0x12,0x11,0x13,0x11,0x11,0x0E],[0x01,0x01,0x0F,0x11,0x11,0x0E,0x00,0x00],[0x0A,0x15,0x10,0x1E,0x11,0x0E,0x00,0x00],[0x01,0x0A,0x07,0x07,0x0A,0x02,0x12,0x0C],[0x10,0x14,0x18,0x1E,0x11,0x11,0x0E,0x00],[0x00,0x00,0x19,0x1A,0x04,0x0A,0x11,0x13],[0x1E,0x02,0x0E,0x02,0x11,0x0E,0x00,0x00]];
+let F=JSON.parse(localStorage.georgianLcdFont||'null')||ORIG.map(r=>r.slice());
+
+function build(){
+ const G=document.getElementById('grid'); G.innerHTML='';
+ F.forEach((rows,n)=>{
+  const d=document.createElement('div'); d.className='g';
+  d.innerHTML=`<div class="ref">${String.fromCodePoint(FIRST+n)}</div><div class="k">${LAT[n]} · #${n}</div>`;
+  const p=document.createElement('div'); p.className='px';
+  for(let y=0;y<8;y++)for(let x=0;x<5;x++){
+   const i=document.createElement('i'); if(rows[y]>>(4-x)&1)i.className='on';
+   i.onclick=()=>{rows[y]^=1<<(4-x); i.classList.toggle('on'); save();};
+   p.appendChild(i);}
+  d.appendChild(p); G.appendChild(d);
+ });
+ save();
+}
+function save(){ localStorage.georgianLcdFont=JSON.stringify(F); preview(); out(); }
+function hex(v){return '0x'+v.toString(16).toUpperCase().padStart(2,'0');}
+function out(){
+ let s='static const uint8_t GEO_FONT[GEO_COUNT][8] PROGMEM = {\n';
+ F.forEach((r,n)=>s+='  {'+r.map(hex).join(', ')+'},  // '+String.fromCodePoint(FIRST+n)+' '+LAT[n]+'\n');
+ document.getElementById('out').value=s+'};\n';
+}
+function copyC(){const t=document.getElementById('out');t.select();navigator.clipboard.writeText(t.value);}
+function reset(){if(confirm('Reset all letters?')){F=ORIG.map(r=>r.slice());build();}}
+
+// same 8-slot rule as the ESP32 driver
+function preview(){
+ const rows=[document.getElementById('l1').value,document.getElementById('l2').value].map(s=>[...s].slice(0,16));
+ const need=[]; rows.forEach(r=>r.forEach(ch=>{const c=ch.codePointAt(0)-FIRST; if(c>=0&&c<33&&!need.includes(c)&&need.length<8)need.push(c);}));
+ const L=document.getElementById('lcd'); L.innerHTML='';
+ rows.forEach(r=>{for(let i=0;i<16;i++){
+  const ch=r[i]||' ', c=ch.codePointAt(0)-FIRST, cell=document.createElement('div'); cell.className='cell';
+  let bm=null;
+  if(c>=0&&c<33){ if(need.includes(c)) bm=F[c]; else {cell.classList.add('fb'); bm=asciiBm(LAT[c]);} }
+  else bm=asciiBm(ch);
+  for(let y=0;y<8;y++)for(let x=0;x<5;x++){const p=document.createElement('i'); if(bm&&(bm[y]>>(4-x)&1))p.className='on'; cell.appendChild(p);}
+  L.appendChild(cell);}});
+}
+// Latin/ASCII as the LCD's built-in ROM (HD44780 A00) draws it, 0x20..0x7E.
+// These are burned into the LCD chip and cannot be changed; this is only for the preview.
+// Note the ROM quirks: '\' shows as ¥ and '~' shows as an arrow.
+const ROM=("00000000000000 04040404000004 0A0A0A00000000 0A0A1F0A1F0A0A 040F140E051E04 18190204081303 0C12140815120D 0C040800000000 02040808080402 08040202020408 0004150E150400 0004041F040400 "+
+"000000000C0408 0000001F000000 00000000000C0C 00010204081000 0E11131519110E 040C040404040E 0E11010204081F 1F02040201110E 02060A121F0202 1F101E0101110E 0608101E11110E 1F010204080808 "+
+"0E11110E11110E 0E11110F01020C 000C0C000C0C00 000C0C000C0408 02040810080402 00001F001F0000 08040201020408 0E110102040004 0E11010D15150E 0E1111111F1111 1E11111E11111E 0E11101010110E "+
+"1C12111111121C 1F10101E10101F 1F10101E101010 0E11101711110F 1111111F111111 0E04040404040E 0702020202120C 11121418141211 1010101010101F 111B1515111111 11111915131111 0E11111111110E "+
+"1E11111E101010 0E11111115120D 1E11111E141211 0F10100E01011E 1F040404040404 1111111111110E 11111111110A04 1111111515150A 11110A040A1111 1111110A040404 1F01020408101F 0E08080808080E "+
+"110A1F041F0404 0E02020202020E 040A1100000000 0000000000001F 08040200000000 00000E010F110F 1010161911111E 00000E1010110E 01010D1311110F 00000E111F100E 0609081C080808 000F11110F010E "+
+"10101619111111 04000C0404040E 0200060202120C 10101214181412 0C04040404040E 00001A15151111 00001619111111 00000E1111110E 00001E111E1010 00000D130F0101 00001619101010 00000E100E011E "+
+"08081C08080906 0000111111130D 00001111110A04 0000111115150A 0000110A040A11 000011110F010E 00001F0204081F 02040408040402 04040404040404 08040402040408 0004021F020400").split(' ');
+function asciiBm(ch){ const n=ch.charCodeAt(0)-0x20, h=ROM[n]||ROM[0], r=[];
+ for(let y=0;y<7;y++) r.push(parseInt(h.substr(y*2,2),16)); r.push(0); return r;}
+document.getElementById('l1').oninput=preview; document.getElementById('l2').oninput=preview;
+build();
+</script></body></html>
